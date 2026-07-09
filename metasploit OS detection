@@ -1,0 +1,228 @@
+# 5.1.15 Lab: Evaluating EOL Systems
+
+## Lab Goal
+
+Identify hosts on the internal server network, determine their operating systems, and check whether any systems are end-of-life or end-of-support.
+
+---
+
+## Environment
+
+* Attacker machine: Kali Linux
+* Target network: `10.1.16.0/24`
+* Output file: `server_scan.nmap`
+
+---
+
+## Step 1: Initial Nmap Scan
+
+### Command
+
+```bash
+nmap 10.1.16.0/24 -F -sV -O -oN server_scan.nmap
+```
+
+### What the command does
+
+* `10.1.16.0/24` scans the server subnet.
+* `-F` performs a fast scan using fewer common ports.
+* `-sV` attempts to detect service versions.
+* `-O` attempts operating system detection.
+* `-oN server_scan.nmap` saves the output in normal Nmap format.
+
+### Notes
+
+Nmap OS detection may only provide partial information. OS detection works better when Nmap can compare responses from open and closed ports. If a firewall blocks closed-port responses, the OS result may be less accurate.
+
+---
+
+## Step 2: List Discovered Hosts
+
+### Command
+
+```bash
+grep 'Nmap scan report for' server_scan.nmap
+```
+
+### What the command does
+
+Searches the Nmap output file for discovered hosts.
+
+### Notes
+
+This gives a quick list of systems found during the scan.
+
+---
+
+## Step 3: Review a Specific Host
+
+### Command
+
+```bash
+grep -A 30 'MS10.ad.structureality.com' server_scan.nmap
+```
+
+### What the command does
+
+Shows the scan result for the selected host and prints 30 lines after the match.
+
+### Notes
+
+This helps review the host’s ports, services, and OS detection results without reading the entire Nmap file.
+
+---
+
+## Host Finding: 10.1.16.1
+
+### IP Address
+
+`10.1.16.1`
+
+### Hostname
+
+` ``MS10.ad.structureality.com`\
+
+### Nmap OS Result
+
+Windows Server 2019
+
+### Nmap Confidence
+
+95%
+
+### Notes
+
+Nmap identified this system as likely Windows Server 2019. This should be treated as a likely result, not confirmed truth, because Nmap may only have partial OS fingerprinting data.
+
+---
+
+## Step 4: Start Metasploit
+
+### Command
+
+```bash
+msfconsole
+```
+
+### What the command does
+
+Starts the Metasploit Framework console.
+
+---
+
+## Step 5: Search for SMB Version Module
+
+### Command
+
+```text
+search smb_version
+```
+
+### What the command does
+
+Searches Metasploit for modules related to SMB version detection.
+
+### Notes
+
+The `smb_version` module appeared as option `0`.
+
+---
+
+## Step 6: Select the SMB Version Module
+
+### Command
+
+```text
+use 0
+```
+
+### What the command does
+
+Selects the `smb_version` module from the search results.
+
+---
+
+## Step 7: Check Module Options
+
+### Command
+
+```text
+show options
+```
+
+### What the command does
+
+Shows the required and optional settings for the selected Metasploit module.
+
+---
+
+## Step 8: Set Target Host
+
+### Command
+
+```text
+set RHOSTS <IP>
+```
+
+### What the command does
+
+Sets the remote target host or hosts for the module.
+
+### Notes
+
+The IP addresses used here came from the hosts discovered in the earlier Nmap scan.
+
+---
+
+## Host Finding: 10.1.16.9
+
+### IP Address
+
+`10.1.16.9`
+
+### Nmap OS Result
+
+Nmap only provided a range of possible operating systems.
+
+### Metasploit Module Used
+
+`smb_version`
+
+### Metasploit OS Result
+
+Windows 7 Ultimate SP1
+
+### Notes
+
+Metasploit provided a more specific OS version than Nmap. This is because the Metasploit SMB version module uses a different OS fingerprinting method than Nmap’s `-O` option.
+
+---
+
+## Current Takeaways
+
+* Nmap can identify live hosts and estimate operating systems.
+* Nmap OS detection may be incomplete if it cannot get the responses it needs.
+* Metasploit can be used to confirm or refine OS information.
+* Different tools may produce different levels of detail.
+* Results should be recorded with IP address, hostname, tool used, OS result, and confidence/notes.
+
+## Step 9: Check Each Discovered Host Individually
+
+### Process
+
+After identifying hosts from the Nmap scan, I used the Metasploit `smb_version` module to check each discovered host individually.
+
+For each target, I changed the `RHOSTS` value to the target IP address:
+
+```text
+set RHOSTS <targetIP>
+```
+
+Then I ran the module against that host and recorded the operating system information returned by Metasploit.
+
+### Notes
+
+This step is being used to confirm or refine the OS information gathered from Nmap. Nmap provided the initial host discovery and OS detection results, while Metasploit is being used as a second source of OS fingerprinting information.
+
+Each host is checked one at a time so the results can be clearly matched to the correct IP address and hostname.
+
